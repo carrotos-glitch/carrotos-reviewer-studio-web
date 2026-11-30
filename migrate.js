@@ -5,9 +5,30 @@ const { Pool } = require('pg');
 
 const qi = s => '"' + String(s).replace(/"/g, '""') + '"';
 
+// Describes what is wrong with a connection string WITHOUT ever printing the password.
+function problems(v) {
+  const out = [];
+  if (v !== v.trim() || /\s/.test(v)) out.push('มีช่องว่างหรือขึ้นบรรทัดใหม่ปนอยู่');
+  if (/^["']|["']$/.test(v.trim())) out.push('มีเครื่องหมายคำพูดครอบอยู่');
+  if (!/^postgres(ql)?:\/\//.test(v.trim())) out.push('ไม่ได้ขึ้นต้นด้วย postgresql://');
+  if (v.includes('YOUR-PASSWORD')) out.push('ยังมีคำว่า YOUR-PASSWORD อยู่ (ยังไม่ได้แทนรหัส)');
+  const rest = v.trim().replace(/^postgres(ql)?:\/\//, ''), at = rest.lastIndexOf('@');
+  if (at < 0) out.push('ไม่มีเครื่องหมาย @ คั่นระหว่างรหัสกับชื่อเครื่อง');
+  else {
+    const info = rest.slice(0, at), host = rest.slice(at + 1), c = info.indexOf(':'), pw = c < 0 ? '' : info.slice(c + 1);
+    if (!pw) out.push('ไม่มีรหัสผ่านหลังเครื่องหมาย :');
+    else if (/^\[.*\]$/.test(pw)) out.push('รหัสผ่านยังมีวงเล็บ [ ] ครอบอยู่ ให้ลบวงเล็บออก');
+    else if (/[^A-Za-z0-9._~%-]/.test(pw)) out.push('รหัสผ่านมีเครื่องหมายพิเศษ ให้รีเซ็ตเป็นตัวอักษรและตัวเลขเท่านั้น');
+    if (!/^[a-z0-9.-]+\.pooler\.supabase\.com:5432\/postgres$/.test(host)) out.push('ส่วนหลัง @ ไม่ตรงกับ Session pooler: ' + host.slice(0, 90));
+  }
+  return out;
+}
+
 async function main() {
   const from = process.env.DATABASE_URL, to = process.env.NEW_DATABASE_URL;
   if (!from || !to) throw new Error('Set DATABASE_URL and NEW_DATABASE_URL');
+  const bad = problems(to);
+  if (bad.length) throw new Error('NEW_DATABASE_URL ยังไม่ถูกต้อง:\n- ' + bad.join('\n- '));
   if (from === to) throw new Error('Source and target are the same database');
   const local = u => /@dpg-[a-z0-9-]+(:\d+)?\//i.test(u);
   const clean = u => u.replace(/([?&])sslmode=[^&]*&?/i, '$1').replace(/[?&]$/, '');
