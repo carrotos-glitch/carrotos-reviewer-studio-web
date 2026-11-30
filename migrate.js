@@ -19,7 +19,8 @@ function problems(v) {
     if (!pw) out.push('ไม่มีรหัสผ่านหลังเครื่องหมาย :');
     else if (/^\[.*\]$/.test(pw)) out.push('รหัสผ่านยังมีวงเล็บ [ ] ครอบอยู่ ให้ลบวงเล็บออก');
     else if (/[^A-Za-z0-9._~%-]/.test(pw)) out.push('รหัสผ่านมีเครื่องหมายพิเศษ ให้รีเซ็ตเป็นตัวอักษรและตัวเลขเท่านั้น');
-    if (!/^[a-z0-9.-]+\.pooler\.supabase\.com:5432\/postgres$/.test(host)) out.push('ส่วนหลัง @ ไม่ตรงกับ Session pooler: ' + host.slice(0, 90));
+    // never echo any part of the value: a mistyped value can hold the password anywhere
+    if (!/^[a-z0-9.-]+\.pooler\.supabase\.com:5432\/postgres$/.test(host)) out.push('ส่วนหลัง @ ไม่ตรงกับ Session pooler (ต้องลงท้ายด้วย .pooler.supabase.com:5432/postgres)');
   }
   return out;
 }
