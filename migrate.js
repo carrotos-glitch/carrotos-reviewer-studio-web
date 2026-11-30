@@ -25,9 +25,16 @@ function problems(v) {
   return out;
 }
 
+// Easiest setup: put only the database password in NEW_DB_PASSWORD; the rest is fixed.
+function fromPassword(pw) {
+  if (pw !== pw.trim() || /\s/.test(pw)) throw new Error('NEW_DB_PASSWORD มีช่องว่างหรือขึ้นบรรทัดใหม่ปนอยู่');
+  if (pw.startsWith('postgres')) throw new Error('NEW_DB_PASSWORD ให้ใส่เฉพาะรหัสผ่าน ไม่ใช่ลิงก์');
+  return 'postgresql://postgres.yqnoobsbdbizwpnfqsgl:' + encodeURIComponent(pw) + '@aws-0-us-west-2.pooler.supabase.com:5432/postgres';
+}
+
 async function main() {
-  const from = process.env.DATABASE_URL, to = process.env.NEW_DATABASE_URL;
-  if (!from || !to) throw new Error('Set DATABASE_URL and NEW_DATABASE_URL');
+  const from = process.env.DATABASE_URL, to = process.env.NEW_DB_PASSWORD ? fromPassword(process.env.NEW_DB_PASSWORD) : process.env.NEW_DATABASE_URL;
+  if (!from || !to) throw new Error('ยังไม่ได้ตั้ง NEW_DB_PASSWORD');
   const bad = problems(to);
   if (bad.length) throw new Error('NEW_DATABASE_URL ยังไม่ถูกต้อง:\n- ' + bad.join('\n- '));
   if (from === to) throw new Error('Source and target are the same database');
