@@ -14,7 +14,11 @@ let API_KEY = process.env.OPENAI_API_KEY || '';
 const PAGE = path.join(__dirname, 'carrotos-reviewer-studio.html');
 const MAX_BODY = 24 * 1024 * 1024;
 const requests = new Map();
-const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false }, max: 5 }) : null;
+// Database switch: USE_SUPABASE=yes + NEW_DB_PASSWORD -> Supabase; otherwise the DATABASE_URL database.
+const useSupabase = process.env.USE_SUPABASE === 'yes' && Boolean(process.env.NEW_DB_PASSWORD);
+const dbUrl = useSupabase ? 'postgresql://postgres.yqnoobsbdbizwpnfqsgl:' + encodeURIComponent(process.env.NEW_DB_PASSWORD) + '@aws-0-us-west-2.pooler.supabase.com:5432/postgres' : process.env.DATABASE_URL;
+console.log('Database in use: ' + (useSupabase ? 'supabase' : 'DATABASE_URL'));
+const pool = dbUrl ? new Pool({ connectionString: dbUrl, ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false }, max: 5 }) : null;
 const freeDaily = 15;
 const packs = { small: { amount: 1500, credits: 20 }, medium: { amount: 5900, credits: 100 }, large: { amount: 14500, credits: 300 } };
 let dbReady;
